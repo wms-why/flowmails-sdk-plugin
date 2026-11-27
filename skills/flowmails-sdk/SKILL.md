@@ -360,20 +360,49 @@ The SDK is the right choice **inside code**. Two other surfaces ship
 the same capabilities, and the user may ask for one of them by name:
 
 - **A hosted MCP server** (`sdk.flowmails.net/mcp`) speaks MCP over
-  streamable HTTP and exposes fourteen tools — `list_domains`,
+  streamable HTTP and exposes eighteen tools — `list_domains`,
   `list_addresses`, `create_address`, `search_emails`, `get_email`,
-  `get_thread`, `send_email`, `get_send_status`, `wait_for_email`,
-  `get_wait_status`, `list_events`, `claim_message`,
-  `complete_message`, `list_message_states`. Each tool checks the
-  credential's scope before it runs. Use it when the agent harness
-  speaks MCP natively; inside a codebase, the SDK is still simpler.
-- **A `flowmails` CLI** gives a shell the same surface — fifteen
+  `get_thread`, `get_attachment_text`, `send_email`, `get_send_status`,
+  `wait_for_email`, `get_wait_status`, `list_events`, `claim_message`,
+  `complete_message`, `list_message_states`, `create_draft`,
+  `list_drafts`, `get_draft`. Each tool checks the credential's scope
+  before it runs. Use it when the agent harness speaks MCP natively;
+  inside a codebase, the SDK is still simpler.
+- **A `flowmails` CLI** gives a shell the same surface — nineteen
   commands: `login`, `test`, `addresses`, `create-address`, `send`,
-  `read`, `search`, `watch`, `wait`, `claim`, `complete`, `states`,
-  `thread`, `send-status`, `worker-version`. `watch` and `wait`
-  persist their cursor, so a disconnect never loses a message; the
-  commands that need a domain id (`claim`, `complete`, `states`,
-  `create-address`) require `--domain` and never guess it.
+  `read`, `attachment-text`, `search`, `watch`, `wait`, `claim`,
+  `complete`, `states`, `thread`, `send-status`, `worker-version`,
+  `drafts`, `create-draft`, `draft`.
+  `watch` and `wait` persist their cursor, so a disconnect never loses
+  a message; the commands that need a domain id (`claim`, `complete`,
+  `states`, `create-address`) require `--domain` and never guess it.
+
+## Human-in-the-loop drafts
+
+`messages:send` is unchanged: a credential holding it sends
+immediately, and that stays the agent's decision. When a customer wants
+a person to see a message first, issue a credential with
+**`drafts:write`** and **without `messages:send`**. It can then write a
+draft and nothing else:
+
+```ts
+const draft = await fm.drafts.create({
+  from: "support@yourapp.com",
+  to: "customer@example.com",
+  subject: "Re: your invoice",
+  replyToMessageId: mail.messageId,
+  useAiContext: true,      // or pass text / html yourself
+});
+// Nothing has been sent. A person approves it in the dashboard.
+const later = await fm.drafts.get(draft.id);
+// later.status: "pending_review" | "sent" | "rejected"
+```
+
+`fm.drafts.list({ status: "pending_review" })` is the queue. The
+`draft.created` / `draft.approved` / `draft.rejected` webhooks carry
+metadata only — the draft id, the addresses, the subject and the status
+— never a draft body. Never tell a user a draft has been sent: only
+`status: "sent"` means that.
 
 Both accept the same two credential types: the `fm_` SDK key
 (tenant-wide read, bound to one domain for sends) and an `agc_`
@@ -391,13 +420,16 @@ outside a scoped credential's scopes answers
   no key minting. Dashboard-only.
 - **Route-table editing beyond `create_address`.** Mode changes, bulk
   part edits, templates and unbinding are dashboard-only.
-- **Bounce detection.** A send's status is `sent` (the relay accepted
-  it) or `failed` (the relay rejected it). The vocabulary holds
-  `delivered` / `bounced` / `complained` / `delayed`, but the receive
-  worker has no DSN ingestion and never writes them.
-- **Delivery-status webhooks.** No outbound `queued → sent → bounced`
-  webhook delivery. The signed webhook fires for `message.received`
-  and `message.sent`; the delivery-status half does not exist.
+- **Bounce suppression you configure by hand.** A hard bounce (`5.x.x`)
+  is detected and the recipient is suppressed automatically; the
+  tenant-scoped list is readable at `GET /api/suppressions`, and
+  removing an entry is the operator's action in the dashboard, not an
+  SDK call. Suppression is derived from mail, never from a claim.
+- **Delivery-status webhooks you opt out of per event.** Five events
+  ship (`message.received`, `message.sent`, `wait.resolved`,
+  `message.delivered`, `message.bounced`) and an endpoint subscribes to
+  the ones it names. A **deferred** bounce (`4.x.x`) is a lifecycle
+  state, not an event — only a permanent failure is pushed.
 - **Per-key rate-limit headers on the read endpoints.** The send
   endpoints carry `X-Flowmails-RateLimit-Remaining` and
   `X-Flowmails-RateLimit-Reset`; `fm.messages.status()` and `fm.me()`
