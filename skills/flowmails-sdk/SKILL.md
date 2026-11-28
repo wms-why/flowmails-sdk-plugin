@@ -443,7 +443,7 @@ outside a scoped credential's scopes answers
 
 This skill (`SKILL.md` plus the sub-references below) **is** the
 canonical machine-readable source of truth for
-`@flowmails/flowmails-sdk` v2.0. Do not re-derive method names, field
+`@flowmails/flowmails-sdk` v2.1. Do not re-derive method names, field
 names, or class names
 from memory — read the relevant sub-reference and quote from it.
 
@@ -494,9 +494,9 @@ One guide per framework at `/integrations/<framework>`.
 
 ## Versioning
 
-This skill tracks `@flowmails/flowmails-sdk` **v2.0.x**.
+This skill tracks `@flowmails/flowmails-sdk` **v2.1.x**.
 
-**v2.0 removed the worker's address.** The mail worker is one
+**v2.1 removed the worker's address.** The mail worker is one
 shared, platform-owned deployment reached through a service binding —
 it has no public address, no secret and nothing to configure. The
 address was therefore the same string for every tenant and carried no
@@ -530,7 +530,7 @@ pull methods or fields from internal server types — those live in
 `@flowmails/emailworker-types` (the worker→web wire contract) and are
 not part of the public SDK contract.
 
-**The v2.0 surface**, all of it documented in this skill:
+**The v2.1 surface**, all of it documented in this skill:
 
 | What | Where |
 |---|---|

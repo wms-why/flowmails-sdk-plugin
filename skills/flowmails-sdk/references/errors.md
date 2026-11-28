@@ -1,4 +1,4 @@
-# Errors & retries — `@flowmails/flowmails-sdk` v2.0
+# Errors & retries — `@flowmails/flowmails-sdk` v2.1
 
 Every failure thrown by an SDK method is one of five typed error
 classes. All extend `FlowmailsError`, which extends `Error`.

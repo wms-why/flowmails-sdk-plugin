@@ -1,4 +1,4 @@
-# Payloads — `@flowmails/flowmails-sdk` v2.0
+# Payloads — `@flowmails/flowmails-sdk` v2.1
 
 The three payload types exposed by the SDK. These are the public
 shapes — `Flowmails.send()` accepts `SendOptions` and returns
@@ -306,7 +306,7 @@ The connection check: it verifies the credential and names the
 account, the bound domain and the scopes — **without sending
 anything**. `flowmails test` (the CLI) calls it.
 
-**There is no `workerHost` field.** It was removed in v2.0: the mail
+**There is no `workerHost` field.** It was removed in v2.1: the mail
 worker is one shared, platform-owned deployment reached through a
 service binding, so its address was the same string for every tenant
 and carried no per-credential information. Do not read it, and do not
