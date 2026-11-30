@@ -360,19 +360,20 @@ The SDK is the right choice **inside code**. Two other surfaces ship
 the same capabilities, and the user may ask for one of them by name:
 
 - **A hosted MCP server** (`sdk.flowmails.net/mcp`) speaks MCP over
-  streamable HTTP and exposes eighteen tools — `list_domains`,
+  streamable HTTP and exposes nineteen tools — `list_domains`,
   `list_addresses`, `create_address`, `search_emails`, `get_email`,
   `get_thread`, `get_attachment_text`, `send_email`, `get_send_status`,
   `wait_for_email`, `get_wait_status`, `list_events`, `claim_message`,
   `complete_message`, `list_message_states`, `create_draft`,
-  `list_drafts`, `get_draft`. Each tool checks the credential's scope
+  `list_drafts`, `get_draft`, `list_triage`. Each tool checks the
+  credential's scope
   before it runs. Use it when the agent harness speaks MCP natively;
   inside a codebase, the SDK is still simpler.
-- **A `flowmails` CLI** gives a shell the same surface — nineteen
+- **A `flowmails` CLI** gives a shell the same surface — twenty
   commands: `login`, `test`, `addresses`, `create-address`, `send`,
   `read`, `attachment-text`, `search`, `watch`, `wait`, `claim`,
   `complete`, `states`, `thread`, `send-status`, `worker-version`,
-  `drafts`, `create-draft`, `draft`.
+  `drafts`, `create-draft`, `draft`, `triage`.
   `watch` and `wait` persist their cursor, so a disconnect never loses
   a message; the commands that need a domain id (`claim`, `complete`,
   `states`, `create-address`) require `--domain` and never guess it.
