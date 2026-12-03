@@ -1,9 +1,9 @@
-# Examples — `@flowmails/flowmails-sdk` v2.1
+# Examples — `@flowmails/flowmails-sdk` v2.2
 
 All four snippets are drop-in. They assume the user has
 `FLOWMAILS_API_KEY` set in their environment. They assume the user
 has already minted a key in
-`https://flowmails.net/dashboard/settings/api-keys` and knows the
+`https://flowmails.net/dashboard/developers/api-keys` and knows the
 domain that key is bound to.
 
 ## Express

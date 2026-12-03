@@ -13,7 +13,7 @@ You are integrating a third-party application with the Flowmails
 platform via the official JavaScript / TypeScript SDK —
 **`@flowmails/flowmails-sdk`** on npm (the unscoped `@flowmails/sdk`
 name is **not** the published package; installing it gets you nothing).
-Flowmails is provider-pluggable email infrastructure — inbound routing runs through the domain provider you connect, and outbound goes through the sending provider you pick per domain (Cloudflare Email Sending or Resend): it **sends**,
+Flowmails is programmable email infrastructure — inbound receives directly over your domain's own DNS records (apex `MX` + verification `TXT`, or one-click Domain Connect where supported) with no provider lock-in, and outbound goes through the per-domain sending channel you pick (Flowmails managed, or BYO Cloudflare Email Sending, Resend, or Brevo): it **sends**,
 it **receives** into a durable event log, and it holds a **durable
 wait** you can sleep on.
 
@@ -55,14 +55,14 @@ yourself, pass `baseURL` to the constructor.
 design, and no SDK call can do them:
 
 - create the Flowmails account and sign in;
-- connect a Cloudflare account;
-- add and verify a domain (the DNS records are the user's);
+- add and verify a domain (DNS records stay on your own DNS host — no nameserver migration required);
+- optionally configure per-domain outbound sending (Flowmails managed or your own provider key / Cloudflare OAuth);
 - deploy anything — the mail worker is a shared, platform-owned deployment;
 - mint the API key itself.
 
 Ask the human to complete
 `https://flowmails.net/dashboard/onboarding` once and to create a key
-at `https://flowmails.net/dashboard/settings/api-keys`, then have them
+at `https://flowmails.net/dashboard/developers/api-keys`, then have them
 put it in an environment variable (`FLOWMAILS_API_KEY`). **After
 that**, everything in this skill works from code — including creating
 an address and waiting for the first mail.
@@ -87,7 +87,7 @@ do not attempt to automate the dashboard.
    `ValidationError("from_domain_mismatch")` when the `from` address
    does not land on that bound domain. If the user does not know
    their bound domain, send them to
-   `https://flowmails.net/dashboard/settings/api-keys` to mint a new
+   `https://flowmails.net/dashboard/developers/api-keys` to mint a new
    key.
 3. **Branch on `instanceof`, never on the error's `message` text.**
    The five error classes extend `FlowmailsError` and each carries a
@@ -391,10 +391,10 @@ const draft = await fm.drafts.create({
   from: "support@yourapp.com",
   to: "customer@example.com",
   subject: "Re: your invoice",
+  text: "Your invoice receipt has been recorded.",
   replyToMessageId: mail.messageId,
-  useAiContext: true,      // or pass text / html yourself
 });
-// Nothing has been sent. A person approves it in the dashboard.
+// Nothing has been sent. Callers always supply text or html; a person approves it in the dashboard.
 const later = await fm.drafts.get(draft.id);
 // later.status: "pending_review" | "sent" | "rejected"
 ```
@@ -403,11 +403,13 @@ const later = await fm.drafts.get(draft.id);
 `draft.created` / `draft.approved` / `draft.rejected` webhooks carry
 metadata only — the draft id, the addresses, the subject and the status
 — never a draft body. Never tell a user a draft has been sent: only
-`status: "sent"` means that.
+`status: "sent"` means that. Similarly, `fm.triage.list()` / `list_triage`
+only returns categories for domains where the customer explicitly enabled
+inbound classification (`domain.ai_triage_enabled`, off by default).
 
 Both accept the same two credential types: the `fm_` SDK key
 (tenant-wide read, bound to one domain for sends) and an `agc_`
-**scoped credential** the human issues in **Settings → Agent
+**scoped credential** the human issues in **Developers → Agent
 Credentials** with only the capabilities the agent needs. A call
 outside a scoped credential's scopes answers
 `{ "error": "scope_denied", "required": "…" }` with status 403.
@@ -444,7 +446,7 @@ outside a scoped credential's scopes answers
 
 This skill (`SKILL.md` plus the sub-references below) **is** the
 canonical machine-readable source of truth for
-`@flowmails/flowmails-sdk` v2.1. Do not re-derive method names, field
+`@flowmails/flowmails-sdk` v2.2. Do not re-derive method names, field
 names, or class names
 from memory — read the relevant sub-reference and quote from it.
 
@@ -495,9 +497,11 @@ One guide per framework at `/integrations/<framework>`.
 
 ## Versioning
 
-This skill tracks `@flowmails/flowmails-sdk` **v2.1.x**.
+This skill tracks `@flowmails/flowmails-sdk` **v2.2.x**.
 
-**v2.1 removed the worker's address.** The mail worker is one
+**v2.2 removed `useAiContext` and `aiRoleName` from drafts.** `fm.drafts.create()` now requires `text` or `html` directly (drafts are stored verbatim; there is no platform-side draft generation or knowledge base). Inbound classification (`fm.triage.list()` / `list_triage`) stays intact as a per-domain opt-in extension (off by default).
+
+**v2.0/v2.1 removed the worker's address.** The mail worker is one
 shared, platform-owned deployment reached through a service binding —
 it has no public address, no secret and nothing to configure. The
 address was therefore the same string for every tenant and carried no
@@ -531,7 +535,7 @@ pull methods or fields from internal server types — those live in
 `@flowmails/emailworker-types` (the worker→web wire contract) and are
 not part of the public SDK contract.
 
-**The v2.1 surface**, all of it documented in this skill:
+**The v2.2 surface**, all of it documented in this skill:
 
 | What | Where |
 |---|---|
@@ -545,9 +549,10 @@ not part of the public SDK contract.
 | The send quota — a typed 429 carrying `limit` / `remaining` / `resetAt` | `references/errors.md` |
 
 The platform's signed outbound webhook is **not** an SDK surface:
-it is configured in the dashboard and delivers to a URL the user
-controls. The delivery-status events (`message.delivered` /
-`message.bounced`) do not exist yet — and neither does bounce
-detection: the receive worker has no DSN ingestion, so a send's
-status is `sent` or `failed` and a bounce is not observable at all.
-Do not build a policy that waits for a `bounced` status.
+it is configured in **Developers → Webhooks** and delivers to a URL the
+user controls across nine events (`message.received`, `message.sent`,
+`wait.resolved`, `message.delivered`, `message.bounced`, `message.triaged`,
+`draft.created`, `draft.approved`, `draft.rejected`). Delivery-status
+events are derived from RFC 3464 DSN ingestion (`4.x.x` deferred stays
+a `delayed` lifecycle status, not an event); `complained` and upstream
+provider HTTP webhook callbacks are not wired.

@@ -1,4 +1,4 @@
-# Payloads — `@flowmails/flowmails-sdk` v2.1
+# Payloads — `@flowmails/flowmails-sdk` v2.2
 
 The three payload types exposed by the SDK. These are the public
 shapes — `Flowmails.send()` accepts `SendOptions` and returns
